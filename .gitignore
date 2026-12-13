@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+*.unspine/
+.DS_Store
+
+# Heavy generated 4K synthetic inputs/outputs (regenerable locally via `uv run unspine demo`)
+demo/input/
+demo/reference/
+demo/output/
+demo/tmp/
+scripts/trailer/tmp*/
+scripts/trailer/frames*/
+scripts/trailer/node_modules/

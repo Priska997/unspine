@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "unspine"
+version = "0.1.0"
+description = "Turn a phone video of flipping book pages into a flat, shadow-free, searchable PDF and LLM-ready Markdown — geometrically, with zero generative AI."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+authors = [
+  { name = "Yaqi Yu", email = "74639908+Priska997@users.noreply.github.com" },
+]
+keywords = ["pdf", "ocr", "book-scanner", "dewarping", "computer-vision", "markdown", "offline"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Graphics :: Capture",
+  "Topic :: Scientific/Engineering :: Image Processing",
+]
+dependencies = [
+  "numpy>=2.1,<2.4",
+  "scipy>=1.14.1,<1.17",
+  "opencv-python-headless>=4.11,<4.14",
+  "pillow>=11.1,<13",
+  "onnxruntime>=1.21,<1.25",
+  "pyobjc-framework-Vision>=11.0,<13; sys_platform == 'darwin'",
+  "click>=8.1.8,<9",
+  "rich>=13.9,<15",
+  "reportlab>=4.3,<5",
+  "fastapi>=0.115.8,<1",
+  "uvicorn>=0.34,<1",
+  "python-multipart>=0.0.20,<1",
+]
+
+[project.scripts]
+unspine = "unspine.cli:main"
+
+[project.optional-dependencies]
+ocr-fallback = ["pytesseract>=0.3.13,<0.4"]
+dev = [
+  "pytest>=8.3,<10",
+  "httpx>=0.28,<0.29",
+  "pypdf>=5.3,<7",
+  "pypdfium2>=4.30,<6",
+  "ruff>=0.11,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/unspine"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "e2e: full end-to-end pipeline and demo video tests",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501"]
