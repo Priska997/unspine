@@ -1,6 +1,6 @@
 ---
 name: unspine
-description: Turn a local phone video of flipping book pages into a flat, shadow-free, searchable PDF and LLM-ready Markdown using Unspine (100% offline, geometric unwarping, zero generative AI).
+description: Use Unspine to straighten curved pages in a local video and export a PDF and illustrated Markdown with OCR.
 ---
 
 # Unspine Agent Skill
@@ -9,8 +9,8 @@ Use this skill whenever the user wants to scan, digitize, dewarp, or extract tex
 
 ## Core Principles
 
-1. **Zero hallucination / zero invented text**: Unspine flattens curved pages purely via geometric backward-mapping coordinates (`cv2.remap`). Never rewrite, guess, or "fill in" missing words on occluded pages.
-2. **100% offline**: Unspine never downloads models, never calls remote APIs, and runs entirely on the local machine.
+1. **Check OCR against the page.** Recognition can misread visible text. Never rewrite, guess, or "fill in" missing words on occluded pages.
+2. **Process locally.** Keep the video, page images and OCR text on the user’s machine. The first `uv run` may download dependencies.
 3. **Retake on occlusion**: If `manifest.json` flags any page with `thumb-over-text`, explicitly tell the user which page ID/number needs a retake with their hand clear of the print.
 
 ## Workflow
@@ -46,8 +46,8 @@ Read `<output_dir>/manifest.json` and check:
 ### 3. Return concrete local paths
 
 Always report:
-- Searchable PDF: `<output_dir>/book.pdf`
-- LLM / Obsidian Markdown: `<output_dir>/book.md`
+- PDF: `<output_dir>/book.pdf` (check for OCR text before calling it searchable)
+- Markdown: `<output_dir>/book.md`. Keep the adjacent `pages/` directory with it so images load.
 - Job manifest & UV proof overlays: `<output_dir>/manifest.json`, `<output_dir>/pages/<id>/mesh_overlay.png`
 
 ### 4. Interactive visual review or fast re-export (optional)

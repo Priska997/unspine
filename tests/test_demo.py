@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from unspine.demo import generate_demo_video
+
 ROOT = Path(__file__).resolve().parent.parent
 DEMO_ROOT = ROOT / "demo"
 
@@ -17,6 +19,16 @@ def _load_verify_demo():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def test_demo_rejects_rgb_only_encoder_before_rendering(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        "unspine.demo.subprocess.check_output",
+        lambda cmd: b" V....D libx264rgb           libx264 RGB (codec h264)\n",
+    )
+    with pytest.raises(RuntimeError, match="libx264"):
+        generate_demo_video(tmp_path)
+    assert not (tmp_path / "reference").exists()
 
 
 @pytest.mark.e2e

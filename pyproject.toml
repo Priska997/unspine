@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "unspine"
 version = "0.1.0"
-description = "Turn a phone video of flipping book pages into a flat, shadow-free, searchable PDF and LLM-ready Markdown — geometrically, with zero generative AI."
+description = "Turn a video of flipping book pages into a searchable PDF and illustrated Markdown with local page straightening and OCR."
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
 license = "MIT"

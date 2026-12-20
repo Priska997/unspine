@@ -1,209 +1,93 @@
 # Unspine
 
-**拿手机连拍 60 秒翻书视频，本地一键输出平整、去阴影、可搜索的 PDF 与 LLM/Obsidian 就绪的 Markdown。**  
-纯几何曲面展平——**零 AI 生图、零文字幻觉、100% 离线运行。**
+**把一段翻书视频转成可搜索的 PDF 和带插图的 Markdown。** Unspine 在本机选出翻页间隙的清晰画面，沿书脊分开左右两页，再把弯曲的文字拉直。
 
-[English](README.md) | 简体中文
+[English](README.md) | 简体中文 · [快速上手](#快速上手) · [MIT 许可](LICENSE)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-43F4E2.svg?style=flat-square)](LICENSE)
-[![Python 3.11–3.13](https://img.shields.io/badge/Python-3.11%E2%80%933.13-F6F2E9.svg?style=flat-square)](pyproject.toml)
-[![100% Offline](https://img.shields.io/badge/Network-0%20Calls%20Offline-171C21.svg?style=flat-square)](#为什么是零幻觉纯几何展平)
+[下载 v0.1.0 六页样书（ZIP，20.5 MiB）](https://github.com/Priska997/unspine/releases/download/v0.1.0/Unspine-Field-Notes-on-Light.zip)。完整解压后，打开 `book.pdf` 搜索 `visible spectrum`，会定位到第 4 页。再用 Markdown 阅读器打开 `book.md`，可以看到同一张彩色光谱图。六张插图都在 `pages/` 里，请把这个文件夹和 `book.md` 放在同一目录。
 
-<p align="center">
-  <img src="demo/launch.gif" alt="Unspine 演示：4K 弯曲纸书视频经 UV 几何网格展平，导出可搜索 PDF 与 Markdown" width="100%" />
-</p>
+[演示视频](demo/launch.mp4)和样书来自同一段 15 秒的 4K 合成动画，书名是《Field Notes on Light》。
 
-<p align="center">
-  <a href="demo/launch.mp4">观看 1080p 完整演示视频 (demo/launch.mp4)</a> ·
-  <a href="#快速上手">快速上手</a> ·
-  <a href="#为什么是零幻觉纯几何展平">零幻觉自证</a> ·
-  <a href="#本地校对与对比界面">本地校对 UI</a> ·
-  <a href="SKILL.md">Agent SKILL.md</a>
-</p>
-
----
-
-## 为什么做这个工具
-
-想把厚平装书里的几章扫进 Obsidian 或 PDF 阅读器，目前的选择都挺别扭：
-
-- **手机扫描 App**：翻一页按一次快门、手动拉四角，扫三十页手就酸了。
-- **成者（CZUR）等桌面高拍仪**：动辄两三千块，一年里 360 天都在吃灰。
-- **大模型 / 扩散模型「文档增强」**：远看很干净，放大一看把 `E = I/r²` 默默画成了 `E = I/r³`，甚至对着大拇指遮住的地方自己编字。
-
-Unspine 走一条更克制的路：把手机架在书上方录一段连续翻页视频，每翻开一页停顿半秒，然后跑一行命令：
-
-```bash
-uv run unspine process book.mp4
-```
-
-直接得到三样东西：
-1. **`book.pdf`** —— 全分辨率平整页面，叠加按词级坐标精确对齐的透明 Unicode 文字层（在 macOS 预览、Zotero、Acrobat 中可直接框选搜索）。
-2. **`book.md`** —— 开箱即用的 Obsidian / LLM Markdown：带 YAML frontmatter、稳定页码锚点（`<a id="p0004"></a>`）、独立裁切的彩色插图、按阅读顺序排布的段落，以及明确的重拍告警。
-3. **`pages/<id>/map.npz` 与 `mesh_overlay.png`** —— 精确的 float32 反向坐标映射网格与叠加可视化图，直接证明输出图里的每一个像素都来自原始相机帧。
-
----
-
-## 为什么是「零幻觉」纯几何展平
-
-每一页的展平只经过**唯一一次** `cv2.remap(raw, x, y, cv2.INTER_LINEAR)` 坐标采样：不调用任何扩散模型、不超分重绘笔画、也不用 LLM 在后台偷偷「润色」OCR 结果。
-
-<p align="center">
-  <img src="docs/proof-p0004.jpg" alt="第 4 页三联对比：弯曲原图、UV 反向采样网格、展平去阴影并保色的最终页面" width="100%" />
-</p>
-
-*上图来自 `unspine demo --seed 42` 生成的 4K 合成测试书《Field Notes on Light》经真实 CLI 管线跑出的结果。任意一页都可以用保存下来的 `map.npz` 执行 `cv2.remap`，逐字节复现 `unwarped.png`。*
-
-### 仅限白边的拇指消除（绝不脑补文字）
-
-当手指只压在**最外侧 12% 空白页边距**内、且完全避开所有正文/公式/图表包围盒时，Unspine 用周围纸面拟合局部颜色平面并柔化边缘：
-
-<p align="center">
-  <img src="docs/thumb-p0002.jpg" alt="第 2 页前后对比：白边内拇指被自然消除，正文与图表零改动" width="90%" />
-</p>
-
-一旦检测到手指压到正文或插图，Unspine **绝不做任何擦除或脑补**：保留原图可见、将重叠行的 OCR 排除出正文，并在 `manifest.json`、`book.md` 与本地 UI 中标出明确的 `[thumb-over-text]` 重拍提示：
-
-```markdown
-> [!warning] [thumb-over-text] Retake this page with your hand clear of the print.
-```
-
----
-
-## 方案对比
-
-| 方案 | 录入速度 | 弯曲书脊展平 | 文字/公式幻觉 | 彩色图表保真 | 成本与隐私 |
-| --- | --- | --- | --- | --- | --- |
-| 手机逐页扫描 App | 慢（逐页手动拍） | 仅平面四边形拉正 | 无 | 通常保留 | 订阅制 / 云端同步 |
-| VLM / 扩散增强 | 中等 | 生成新像素 | **有（会静默改字）** | 易偏色变形 | API 费 + 上传隐私 |
-| 硬件高拍仪 | 快 | 激光/曲面模型 | 无 | 保留 | ¥1500–¥4000 占桌面 |
-| **Unspine** | **快（一段翻书视频）** | **确定性样条 / UVDoc 坐标映射** | **零生成像素** | **CIE Lab 仅校正纸底（ΔE ≤ 12）** | **免费开源、MIT、100% 离线** |
-
----
-
-## 管线架构
-
-```mermaid
-flowchart LR
-    V["手机翻书视频 (.mp4 / .mov)"] --> F["1. 光流静止检测与清晰度选帧<br/>10 Hz LK 光流 · Laplacian · pHash+边缘去重"]
-    F --> S["2. 双页定位与中缝切分<br/>动态规划谷底追踪 · 支持 LTR / RTL"]
-    S --> G["3. 纯几何展平 (单次 cv2.remap)<br/>UVDoc ONNX 或 OpenCV/SciPy 样条网格<br/>导出 map.npz + mesh_overlay.png"]
-    G --> L["4. Lab 光照阴影归一化<br/>32x32 纸底估计 · 保护彩色插图"]
-    L --> O["5. 离线 OCR (仅跑一次)<br/>macOS 原生 Apple Vision / Tesseract 回退"]
-    O --> T["6. 仅白边拇指防护<br/>安全空白抚平 或 标记 [thumb-over-text]"]
-    T --> E["7. 原子导出<br/>book.pdf · book.md · manifest.json"]
-    E --> UI["unspine ui (127.0.0.1)<br/>滑动对比 · UV 网格证明 · 调序零算力重导"]
-```
-
----
+![Unspine 展平合成样书的页面，导出 PDF 和 Markdown](demo/launch.gif)
 
 ## 快速上手
 
-需要 Python 3.11–3.13 与 [`uv`](https://docs.astral.sh/uv/)。macOS 直接调用系统原生 Apple Vision OCR，无需下载任何大模型权重。
+先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git。项目默认使用 Python 3.12，支持 3.11 到 3.13。第一次运行 `uv run` 会按需下载 Python 和项目依赖。
+
+**生成演示视频**需要带 `libx264` 编码器的 [FFmpeg](https://ffmpeg.org/download.html)，并且能在终端运行 `ffmpeg`。macOS 上可以用 Homebrew 安装，运行 `brew install ffmpeg`。处理已有视频时，Unspine 用 OpenCV 解码，无需单独安装 FFmpeg 命令行工具。
+
+macOS 默认用 Apple Vision 识别文字。Linux 和 Windows 用户请安装 Tesseract 5 和英文语言包（`eng`），把 `tesseract` 加到 PATH，并把下面的 `uv run unspine` 换成 `uv run --extra ocr-fallback unspine`。没有可用的 OCR 引擎时，PDF 只有页面图片，无法搜索文字。
+
+### 生成样书并打开校对页
 
 ```bash
 git clone https://github.com/Priska997/unspine.git
 cd unspine
-uv sync --extra dev
-```
-
-Linux / Windows 用户请先安装系统 Tesseract 5 及对应语言包，并安装回退依赖：
-
-```bash
-uv sync --extra ocr-fallback
-```
-
-### 1. 处理一段翻书视频
-
-```bash
-uv run unspine process path/to/flipping.mp4 -o ./my-book --title "光学笔记"
-```
-
-常用参数：
-- `--mode auto|spread|single`：自动识别双页跨页（默认）、强制切分，或按单页处理。
-- `--reading-order ltr|rtl`：支持日文、竖排或漫画从右到左排序（绝不镜像画面像素）。
-- `--engine auto|uvdoc|mesh`：`auto` 优先加载本地校验通过的 `UVDoc` ONNX 模型，未配置时自动回退至确定性 OpenCV/SciPy 样条网格引擎 `mesh`。
-- `--model PATH`：指定本地通过 [`scripts/export_uvdoc.py`](scripts/export_uvdoc.py) 转换好的 MIT UVDoc 2D-head ONNX 权重（运行时绝不联网拉取）。
-- `--ocr auto|vision|tesseract|none` 与可重复传入的 `--lang en-US --lang zh-Hans`。
-- `--compare`：同时在 `compare/<id>/` 下导出同尺寸对齐的 `before.png` / `mesh.png` / `after.png`。
-
-### 2. 本地校对与对比界面（零 Node 构建）
-
-<a id="本地校对与对比界面"></a>
-
-```bash
-uv run unspine ui ./my-book
-```
-
-也可以一键生成并打开内置 4K 演示样本：
-
-```bash
 uv run unspine demo --engine mesh
 uv run unspine ui
 ```
 
-浏览器打开 `http://127.0.0.1:8765/` 后：
-- 直接拖入视频，或点击 **Open Demo** 打开私有复核副本（不会污染原始素材）。
-- 拖动或用键盘 `←`/`→` 操控 **Before / After 对比滑块**（按 `R` 复位到 50%）。
-- 按 **`M`** 键原地切换「原图 ↔ **UV 展平网格自证图**」，滑块位置保持不动。
-- 拖拽缩略图调序、软删除废页（支持撤销）、查看每页 OCR 文本，改完点击 **Re-export** 瞬间重导 PDF & Markdown（不重跑 CV 与 OCR）。
+等样书生成完毕，再启动校对页。在 [127.0.0.1:8765](http://127.0.0.1:8765/) 点击 **Open Demo**，打开样书副本。选中第 4 页，拖动分隔线对比展平前后的光谱图，按 **M** 查看采样网格，按 **R** 让分隔线回到中间。
 
-### 3. 命令行极速重导
+生成的视频在 `demo/input/book.mp4`，样书在 `demo/output/`。下次只需运行 `uv run unspine ui`，生成命令会拒绝覆盖非空的输出目录。下载的 ZIP 包含阅读用的文件，交互校对还需要本地生成的原始帧和采样网格。
+
+### 处理自己的视频
+
+从正上方拍摄，把书放在与纸张颜色反差明显的桌面上。让四角都留在画面里，每次翻页后停稳至少半秒，手指避开正文和插图。
 
 ```bash
-uv run unspine reexport ./my-book --title "修订书名" --dpi 300
+uv run unspine process book.mp4 -o my-book --title "光学笔记"
+uv run unspine ui my-book
 ```
 
----
+输出目录要用新目录或空目录。在校对页里可以对照原图检查 OCR 文字、调整页序、删页或撤销删除。点击 **Re-export** 会用已保存的页面重新导出，无需再跑 OCR。网页上的 Markdown 按钮只下载文本文件。要保留插图，请一起复制 `my-book/book.md` 和 `my-book/pages/`。
 
-## 接入 Claude Code / Codex（`SKILL.md`）
+也可以在命令行修改书名和打印分辨率后重新导出。
 
-项目根目录自带 [`SKILL.md`](SKILL.md)。把手机翻书视频路径丢给 Agent，它会自动运行 `unspine process`，读取 `manifest.json` 里的 `thumb-over-text` 或 `low-sharpness` 标记，直接交回 `book.pdf` / `book.md` 路径，并明确列出需要重拍的页码，绝不替你瞎猜被遮挡的句子。
+```bash
+uv run unspine reexport my-book --title "光学笔记修订版" --dpi 300
+```
 
----
-
-## 拍摄建议
-
-Unspine v0.1 针对最常见的俯拍场景做了重点优化：
-- 放在**与纸面有明显反差的桌面**上（深色木桌、深色桌垫最佳）。
-- 保持画面中文字**正向水平**，纸张四角全部在取景框内。
-- 每翻完一页后**停稳至少 0.5 秒**再翻下一页。
-- 按压书页的手指尽量留在最外侧白边（≤ 12% 页宽），或拍完立刻移开。
-
----
-
-## 实测数据（可复现 4K 合成基准）
-
-在 Apple Silicon macOS（Python 3.12，`--engine mesh` + 原生 Apple Vision OCR）上运行 `uv run unspine demo --dir demo --seed 42 --engine mesh` 的实测结果：
-
-| 指标 | 4K 合成测试书（*Field Notes on Light*）实测值 |
+| `process` 参数 | 用法 |
 | --- | --- |
-| 输入视频 | 15.0 秒，3840×2160，30 fps（3 个跨页、2 段带运动模糊的 3D 翻页动画、手持微抖） |
-| 自动选帧 | 3/3 静止停顿全部命中，0 帧误选翻页残影，自动切分出 6 页（`p0001`–`p0006`） |
-| 端到端耗时 | ~28 秒（含 4K 解码、样条展平、Lab 去影、Vision OCR、PDF/MD/对比图导出） |
-| 几何弯曲校正 | 文本行弯曲度中位下降 **57.8%**，残余弯曲仅 **0.06%** 页高（全部 6 页 `map.npz` 逐字节可复现） |
-| 纸面阴影均一性 | 纸底 CIE L\* 标准差中位下降 **81.8%**（如 `8.84 → 1.07`） |
-| 彩色图表保色 | 第 4 页钴蓝 / 青绿 / 朱红三色色块 CIE76 ΔE = `8.55, 4.27, 11.35` |
-| 拇指安全防护 | 第 2 页白边拇指完整消除（`thumb_removed: true`）；跨文字/图表测试样本保持 0 像素填充并触发 `thumb-over-text` |
-| 正文 OCR 准确率 | 全部 6 页正文词准确率 **100.0%**，6 组测试关键词均可在 `book.pdf` 对应页准确检索 |
+| `--mode auto\|spread\|single` | 自动检测跨页、强制切分双页或每帧只保留一页。 |
+| `--reading-order rtl` | 先读右页，图像方向不变。默认从左往右读。 |
+| `--engine auto\|uvdoc\|mesh` | 复现演示请用 `mesh`。本版不附带 UVDoc 权重，可用 `--model PATH` 指定可信的本地 ONNX 模型。 |
+| `--ocr auto\|vision\|tesseract\|none` | 选择 OCR 引擎或关闭识别。识别多种语言时可重复指定，如 `--lang en-US --lang zh-Hans`。 |
+| `--compare` | 把原图、网格和处理后的对比图保存到 `compare/`。 |
 
-> **诚实说明**：以上数值来自 `src/unspine/demo.py` 生成的 4K 合成测试视频（处理管线完全盲跑，不读取任何渲染真值）。真实手机实拍遇到强反光铜版纸、深缝硬壳书或复杂多栏排版时指标会低于合成基准，建议在 `unspine ui` 中快速抽检带警告徽标的页面。
+通过 Codex 或 Claude Code 使用 Unspine 的步骤见 [SKILL.md](SKILL.md)。
 
----
+## 如何展平书页
+
+Unspine 通过画面运动找到翻页间隙，选出清晰的一帧，再沿书脊切分左右两页。每一页的 `pages/<id>/map.npz` 记录展平时从原图的哪个位置取样。OpenCV 用 `cv2.remap` 按这张表展平书页，之后再校正光照、处理页边。
+
+![合成样书第 4 页的原图、采样网格和处理结果](docs/proof-p0004.jpg)
+
+第 2 页模拟了手指压在空白页边的情况。Unspine 用周围纸张的颜色填补被遮住的白边。检测到手指压住正文或插图时，它会标记 `thumb-over-text`，导出时跳过重叠的 OCR 行。请移开手指，重拍这一页。
+
+![合成样书第 2 页的页边处理前后对比](docs/thumb-p0002.jpg)
+
+OCR 可能会读错公式和图注。样书第 1 页的图注就有识别错误，引用前请对照页面图片。拍摄时的反光、过紧的装订和运动模糊也会影响结果。
 
 ## 开发与测试
 
+在仓库根目录运行快速测试和代码检查。
+
 ```bash
-# 快速单元测试（帧提取、跨页切分、UVDoc/网格几何、去影与拇指防护、OCR、PDF/MD、Web UI）
 uv run --extra dev pytest -m "not e2e"
-
-# 完整测试套件（含 4K 演示端到端校验）
-uv run --extra dev pytest
-
-# 代码检查
 uv run --extra dev ruff check src tests scripts
 ```
 
-## 开源协议
+完整测试会逐页搜索 PDF 里的六组关键词，并用保存的采样网格重建展平图。新克隆的仓库没有生成文件，直接运行 pytest 会跳过这项检查。在有 Apple Vision 和 FFmpeg 的 Mac 上，从新仓开始运行下面两条命令。如果已经按上文生成样书，只需运行第二条。
 
-基于 [MIT License](LICENSE) 开源。内置 DejaVu 2.37 字体许可及可选 UVDoc 权重说明见 [THIRD_PARTY.md](THIRD_PARTY.md)。
+```bash
+uv run unspine demo --engine mesh
+uv run --extra dev pytest -rs
+```
+
+运行 `uv run --extra dev python scripts/verify_demo.py` 可查看逐页报告。[设计说明](PLAN.md) 中列出的是验收目标。这里用的是合成样书，手机实拍效果需要单独验证。
+
+## 开源许可
+
+Unspine 采用 [MIT 许可](LICENSE)。内置 DejaVu 字体和可选 UVDoc 转换工具的说明见 [第三方声明](THIRD_PARTY.md)。

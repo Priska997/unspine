@@ -1,8 +1,8 @@
-# Unspine v0.1
+# Unspine v0.1 design notes
 
-Turn a minute of phone footage into a searchable PDF and a Markdown book, entirely on the user's machine. Start with an overhead view of a bound book on a contrasting desk, upright horizontal text, and at least half a second of rest after each turn. The first thing a reader should see is a curved line of type straighten as they drag the divider. One click should reveal where each sample came from.
+Turn a page-flipping video into a searchable PDF and a Markdown book, entirely on the user's machine. Start with an overhead view of a bound book on a contrasting desk, upright horizontal text, and at least half a second of rest after each turn. The first thing a reader should see is a curved line of type straighten as they drag the divider. One click should reveal where each sample came from.
 
-The geometry stage can only sample the camera image. Lighting correction changes color, and margin cleanup can replace verified blank paper. Keep these stages separately inspectable. Never reconstruct obscured words or ask a language model to correct them. OCR can still misread visible type. Describe this as “no generated text or imagery” and show uncertain pages for review.
+The geometry stage can only sample the camera image. Lighting correction changes color, and margin cleanup can replace verified blank paper. Keep these stages separately inspectable. Never reconstruct obscured words or ask a language model to correct them. OCR can still misread visible type. Show uncertain pages for review.
 
 All numbers below are initial implementation settings or release targets. Calibrate them on the synthetic clip and separate phone recordings before claiming measured results.
 
@@ -11,7 +11,7 @@ All numbers below are initial implementation settings or release targets. Calibr
 ```text
 pyproject.toml, uv.lock, .python-version   package, resolved versions, Python 3.12
 LICENSE, THIRD_PARTY.md                    MIT and bundled asset notices
-README.md, README.zh-CN.md, LAUNCH.md      capture tips, examples, measured claims
+README.md, README.zh-CN.md                capture tips, examples, demo instructions
 SKILL.md                                  agent workflow, local paths, warning handling
 src/unspine/
   __init__.py                             package version
@@ -45,7 +45,7 @@ demo/
   output/                                 real processing run, frozen for review and trailer
 ```
 
-Build in three passes. First run a two-page fixture through the deterministic path, OCR and both exporters. Then render the full clip, integrate UVDoc and compare both maps against the same tests. Finish the review UI, verify the installed wheel offline, and freeze the successful demo run. The main developer owns the four documentation files. The skill should run the CLI, inspect warnings, return file paths and ask for a retake when content is covered.
+Build in three passes. First run a two-page fixture through the deterministic path, OCR and both exporters. Then render the full clip, integrate UVDoc and compare both maps against the same tests. Finish the review UI, verify the installed wheel offline, and freeze the successful demo run. The skill should run the CLI, inspect warnings, return file paths and ask for a retake when content is covered.
 
 ## 2. Packaging and offline operation
 
@@ -81,7 +81,7 @@ dev = ["pytest>=8.3,<10", "httpx>=0.28,<0.29", "pypdf>=5.3,<7",
 packages = ["src/unspine"]
 ```
 
-Install once with `uv sync --extra dev`. On non-Mac systems add `--extra ocr-fallback` and install Tesseract 5 with the desired local language packs. Only demo encoding requires an external FFmpeg with libx264. Use OpenCV's video decoder for normal processing. Ship HTML, fonts, notices and cleared model files as package resources. Keep the demo directory outside the wheel. A source checkout includes a ready-to-review demo, and an installed CLI can create it locally with `unspine demo`.
+Install once with `uv sync --extra dev`. On non-Mac systems add `--extra ocr-fallback` and install Tesseract 5 with the desired local language packs. Only demo encoding requires an external FFmpeg with libx264. Use OpenCV's video decoder for normal processing. Ship HTML, fonts, notices and cleared model files as package resources. Keep the demo directory outside the wheel. A source checkout includes the trailer. Generate the review files locally with `unspine demo --engine mesh` before opening the demo or running the end-to-end check.
 
 No network calls, model fetch, remote fonts or telemetry during processing or review. Test with `uv run --offline --frozen` after installation. Keep Torch and ONNX conversion tools in an isolated maintainer environment. Record their exact versions, upstream revision, checkpoint hash, conversion command, opset and final SHA-256 in model provenance.
 
@@ -227,7 +227,7 @@ Start with a drop target and **Open demo**. Load an existing DIR immediately. Us
 
 Click or arrow through pages. Drag to reorder or use labeled move buttons. Soft-delete with undo and show excluded pages dimmed. Persist each edit, expose stale exports, and show separate PDF and Markdown download buttons after one re-export. On narrow screens keep the divider, warnings and actions reachable above the filmstrip.
 
-## 6. Reproducible phone-video demo
+## 6. Reproducible synthetic video demo
 
 Run `uv run unspine demo --dir demo --seed 42 --video-only`, then `uv run unspine process demo/input/book.mp4 -o demo/output --page-size 1440x1920 --compare --title "Field Notes on Light"`. Plain `unspine demo` runs these two steps in sequence through the same public pipeline. Supply `--engine mesh` to reproduce the lightweight route independent of model availability. The only input from the renderer to processing is the MP4. Never use page IDs, timing, textures, masks or poses from the renderer to select, split or rectify frames. Run the acceptance check with the reference directory unavailable to the processor.
 

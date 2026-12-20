@@ -10,5 +10,6 @@ Unspine bundles or supports the following third-party open-source components:
 
 ## UVDoc (optional local ONNX geometric unwarping model)
 - Upstream: https://github.com/tanguymagne/UVDoc
-- License: MIT License (Copyright (c) 2023 Tanguy MAGNE)
-- Note: Unspine never downloads model weights at runtime. Users or maintainers who convert the MIT PyTorch checkpoint to ONNX via `scripts/export_uvdoc.py` can supply it locally with `--model` or place it under `src/unspine/assets/uvdoc/grid.onnx` with a matching `provenance.json` SHA-256.
+- [Upstream code license](https://github.com/tanguymagne/UVDoc/blob/main/LICENSE) is MIT (Copyright (c) 2023 Tanguy MAGNE).
+- This release includes no UVDoc weights. Unspine does not download them. Check the terms for your specific checkpoint before using or redistributing it.
+- Only convert trusted code and checkpoints with `scripts/export_uvdoc.py`. Pass the converted file with `--model` for local use. The converter checks numerical parity and records file hashes. It leaves redistribution clearance unset pending a separate license review.
