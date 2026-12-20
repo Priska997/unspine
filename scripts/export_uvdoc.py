@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintainer-only helper to convert MIT UVDoc PyTorch checkpoint -> 2D-head CPU ONNX + provenance.json.
+"""Maintainer-only helper to convert a trusted UVDoc PyTorch checkpoint -> 2D-head CPU ONNX + provenance.json.
 
 Run this in an isolated environment that has `torch`, `onnx`, and `onnxruntime` installed.
 Unspine runtime never downloads models or imports PyTorch.
@@ -79,8 +79,8 @@ def main() -> None:
 
     prov = {
         "upstream_repo": "https://github.com/tanguymagne/UVDoc",
-        "license": "MIT",
-        "license_cleared": True,
+        "upstream_code_license": "MIT",
+        "license_cleared": False,  # Conversion cannot establish redistribution rights.
         "opset": args.opset,
         "input_shape": [1, 3, 712, 488],
         "output_shape": list(ort_out.shape),
