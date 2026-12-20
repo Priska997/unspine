@@ -1114,6 +1114,13 @@ def generate_demo_video(
     bend_b_mm: float = 48.0,
 ) -> dict[str, Any]:
     """Generate demo/input/book.mp4 (450 frames, 3840x2160, 30 fps, 15s) and demo/reference/ fixtures."""
+    try:
+        encoders = subprocess.check_output(["ffmpeg", "-hide_banner", "-encoders"])
+    except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+        raise RuntimeError("The demo requires FFmpeg with libx264 on PATH.") from exc
+    if not any(line.split()[1:2] == [b"libx264"] for line in encoders.splitlines()):
+        raise RuntimeError("Install an FFmpeg build with the libx264 encoder to run the demo.")
+
     demo_root = Path(demo_root)
     input_dir = demo_root / "input"
     ref_dir = demo_root / "reference"
@@ -1178,6 +1185,7 @@ def generate_demo_video(
     ffmpeg_cmd = [
         "ffmpeg",
         "-y",
+        "-loglevel", "error",
         "-f", "rawvideo",
         "-vcodec", "rawvideo",
         "-pix_fmt", "rgb24",

@@ -14,7 +14,7 @@ from PIL import Image
 from pypdf import PdfReader
 
 from unspine.geometry import apply_backward_map, load_map_npz
-from unspine.manifest import load_manifest
+from unspine.manifest import load_manifest, safe_resolve_under
 
 
 def _normalize_words(text: str) -> list[str]:
@@ -163,6 +163,10 @@ def verify_demo(demo_root: Path) -> dict:
                 errors.append(f"{pid}: unique phrase {phrase!r} missing from PDF page {idx + 1}")
         if f'<a id="{pid}"></a>' not in md_text:
             errors.append(f"{pid}: anchor missing in book.md")
+        for figure in page.get("figures") or []:
+            rel_path = figure["path"]
+            if f"]({rel_path})" not in md_text or not safe_resolve_under(out_dir, rel_path).is_file():
+                errors.append(f"{pid}: missing Markdown figure or file: {rel_path}")
 
         # Word accuracy on prose (excluding equations & captions)
         hyp_all = " ".join(ln["text"] for ln in (page.get("ocr") or {}).get("lines") or [] if not ln.get("excluded"))

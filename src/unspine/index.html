@@ -247,6 +247,15 @@
     justify-content: center;
   }
 
+  #btn-open-demo[hidden] { display: none; }
+  #demo-hint {
+    max-width: 540px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
   /* Progress Overlay */
   #progress-view {
     flex-direction: column;
@@ -613,17 +622,16 @@
   <!-- Landing -->
   <section id="landing-view" class="view active">
     <div class="hero-copy">
-      <h1>Flatten curved pages geometrically.</h1>
+      <h1>Turn a page-flipping video into a book.</h1>
       <p>
-        Drop a phone video of flipping pages. Unspine extracts the sharpest hold per spread,
-        unwarps curved spines via pure backward-mapping coordinates — zero generative AI,
-        zero hallucinated text, 100% local on <code>127.0.0.1</code>.
+        Unspine picks frames between turns and straightens curved pages locally.
+        Compare OCR text with each page and export PDF and Markdown.
       </p>
     </div>
 
     <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload page-flipping video">
       <div class="dropzone-title">Drop a phone video (.mp4, .mov) or click to choose</div>
-      <div class="dropzone-sub">Processed locally in one background worker. Uploaded video is deleted after extraction.</div>
+      <div class="dropzone-sub">The uploaded copy is removed after processing. Your original stays in place.</div>
       <input type="file" id="file-input" accept="video/*" hidden />
       <div class="drop-options" onclick="event.stopPropagation()">
         <label>Mode
@@ -650,7 +658,9 @@
     </div>
 
     <div class="landing-actions">
-      <button id="btn-open-demo" class="primary">Open Demo (“Field Notes on Light”)</button>
+      <button id="btn-open-demo" class="primary" hidden>Open Demo (synthetic book)</button>
+      <p id="demo-hint" hidden>To open the synthetic demo, run <code>uv run unspine demo --engine mesh</code>
+        with FFmpeg (libx264) installed, then reload this page.</p>
     </div>
   </section>
 
@@ -837,7 +847,7 @@
     const banner = $("warning-banner");
     const hasThumbOverText = (page.flags || []).includes("thumb-over-text") || (page.occlusions || []).length > 0;
     if (hasThumbOverText) {
-      $("warning-text").textContent = "Retake this page with your hand clear of the print. Unspine never invents covered words.";
+      $("warning-text").textContent = "Retake this page with your hand clear of the print. Overlapping OCR lines are excluded.";
       $("warning-flag").textContent = "thumb-over-text";
       banner.classList.add("visible");
     } else if ((page.flags || []).length > 0) {
@@ -1138,7 +1148,7 @@
   // Global workspace shortcuts
   window.addEventListener("keydown", (ev) => {
     if (!$("workspace-view").classList.contains("active")) return;
-    if (document.activeElement === divider) return;
+    if (ev.defaultPrevented) return;
     const pages = orderedPages();
     const idx = pages.findIndex((p) => p.id === state.selectedId);
     if (ev.key === "ArrowLeft" && idx > 0) {
@@ -1235,7 +1245,8 @@
     const resp = await fetch("/api/config");
     if (!resp.ok) return;
     const cfg = await resp.json();
-    $("btn-open-demo").disabled = !cfg.demo_available;
+    $("btn-open-demo").hidden = !cfg.demo_available;
+    $("demo-hint").hidden = cfg.demo_available;
     if (cfg.initial_job_id) {
       await openJob(cfg.initial_job_id);
     }
